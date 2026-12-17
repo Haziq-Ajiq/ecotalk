@@ -1,0 +1,69 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\Lesson;
+use App\Models\Question;
+use App\Models\User;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+
+class AdminQuestionController extends Controller
+{
+    public function index()
+    {
+        return Inertia::render('Admin/Dashboard', [
+            'stats' => [
+                'totalQuestions' => Question::count(),
+                'questionsAddedToday' => Question::whereDate('created_at', today())->count(),
+                'totalLessons' => Lesson::count(),
+                'totalStudents' => User::where('is_admin', false)->count(),
+                'newUsersThisWeek' => User::where('is_admin', false)
+                    ->where('created_at', '>=', now()->subWeek())
+                    ->count(),
+            ],
+            'lessons' => Lesson::all(['id', 'title', 'slug']),
+            'questions' => Question::with('lesson:id,title,slug')->latest()->get(),
+        ]);
+    }
+
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'lesson_id' => 'required|exists:lessons,id',
+            'sentence' => 'required|string|max:500',
+            'options' => 'required|array|size:4',
+            'options.*' => 'required|string|max:255',
+            'correct_answer' => 'required|string|max:255',
+            'explanation' => 'required|string|max:1000',
+        ]);
+
+        Question::create($validated);
+
+        return redirect()->back()->with('success', 'Question created successfully.');
+    }
+
+    public function update(Request $request, Question $question)
+    {
+        $validated = $request->validate([
+            'lesson_id' => 'required|exists:lessons,id',
+            'sentence' => 'required|string|max:500',
+            'options' => 'required|array|size:4',
+            'options.*' => 'required|string|max:255',
+            'correct_answer' => 'required|string|max:255',
+            'explanation' => 'required|string|max:1000',
+        ]);
+
+        $question->update($validated);
+
+        return redirect()->back()->with('success', 'Question updated successfully.');
+    }
+
+    public function destroy(Question $question)
+    {
+        $question->delete();
+
+        return redirect()->back()->with('success', 'Question deleted.');
+    }
+}
