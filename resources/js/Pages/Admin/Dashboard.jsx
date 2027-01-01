@@ -8,6 +8,48 @@ export default function AdminDashboard({ auth, stats, lessons, questions }) {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingQuestion, setEditingQuestion] = useState(null);
     const [correctIndex, setCorrectIndex] = useState(0);
+    const [isMaterialModalOpen, setIsMaterialModalOpen] = useState(false);
+    const [editingLesson, setEditingLesson] = useState(null);
+    const [timeMarkersInput, setTimeMarkersInput] = useState('');
+
+    const materialForm = useForm({
+        grammar_rules: '',
+        time_markers: [],
+    });
+
+    const openMaterialModal = (lesson) => {
+        const existing = lesson.study_material || lesson.studyMaterial;
+        const markers = Array.isArray(existing?.time_markers) ? existing.time_markers : [];
+
+        setEditingLesson(lesson);
+        setTimeMarkersInput(markers.join(', '));
+        materialForm.clearErrors();
+        materialForm.setData({
+            grammar_rules: existing?.grammar_rules || '',
+            time_markers: markers,
+        });
+        setIsMaterialModalOpen(true);
+    };
+
+    const handleMaterialSubmit = (e) => {
+        e.preventDefault();
+        const markersArray = timeMarkersInput
+            .split(',')
+            .map((m) => m.trim())
+            .filter(Boolean);
+
+        materialForm.transform((prev) => ({
+            ...prev,
+            time_markers: markersArray,
+        }));
+
+        materialForm.put(route('admin.study-materials.upsert', editingLesson.id), {
+            onSuccess: () => {
+                setIsMaterialModalOpen(false);
+                materialForm.reset();
+            },
+        });
+    };
 
     const optionLabels = ['Option A', 'Option B', 'Option C', 'Option D'];
 
@@ -285,6 +327,60 @@ export default function AdminDashboard({ auth, stats, lessons, questions }) {
                         </div>
                     </div>
 
+                    {/* Learning Materials Section */}
+                    <div className="bg-white rounded-xl border border-gray-300 overflow-hidden shadow-2xs">
+                        <div className="bg-[#EAECEF] border-b border-gray-300 px-6 py-3.5 flex items-center justify-between">
+                            <h2 className="text-sm font-extrabold text-gray-900">
+                                Learning Materials (Lesson Notes)
+                            </h2>
+                            <span className="text-[11px] font-medium text-gray-600">
+                                Shown on each lesson page above the quiz
+                            </span>
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-gray-200">
+                            {lessons.map((lesson) => {
+                                const material = lesson.study_material || lesson.studyMaterial;
+                                const markers = Array.isArray(material?.time_markers) ? material.time_markers : [];
+                                return (
+                                    <div key={lesson.id} className="p-5 flex flex-col justify-between gap-4">
+                                        <div>
+                                            <div className="flex items-center justify-between gap-2 mb-2">
+                                                <span className={`inline-block px-3 py-1 rounded-md text-xs font-bold ${getTenseBadge(lesson.slug)}`}>
+                                                    {lesson.title}
+                                                </span>
+                                                <span className={`text-[11px] font-semibold ${material ? 'text-[#3BA55D]' : 'text-amber-600'}`}>
+                                                    {material ? 'Configured' : 'Empty'}
+                                                </span>
+                                            </div>
+                                            <p className="text-xs text-gray-700 line-clamp-3 leading-relaxed">
+                                                {material?.grammar_rules || 'No grammar rules added yet.'}
+                                            </p>
+                                            {markers.length > 0 && (
+                                                <div className="flex flex-wrap gap-1.5 mt-3">
+                                                    {markers.map((marker, i) => (
+                                                        <span
+                                                            key={i}
+                                                            className="bg-green-50 text-green-700 px-2.5 py-0.5 rounded-full text-[10px] font-semibold border border-green-200"
+                                                        >
+                                                            {marker}
+                                                        </span>
+                                                    ))}
+                                                </div>
+                                            )}
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={() => openMaterialModal(lesson)}
+                                            className="w-full py-2 text-xs font-semibold text-[#3F5B48] bg-[#DCE7D7]/60 hover:bg-[#DCE7D7] rounded-lg transition"
+                                        >
+                                            {material ? 'Edit Notes' : '+ Add Notes'}
+                                        </button>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </div>
+
                     {/* Search & Tense Filter Row */}
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-1">
                         {/* Search Input */}
@@ -555,6 +651,73 @@ export default function AdminDashboard({ auth, stats, lessons, questions }) {
                     </div>
                 </div>
             )}
+
+            {/* Edit Study Material Modal */}
+            {isMaterialModalOpen && editingLesson && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+                    <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-7">
+                        <h2 className="text-lg font-extrabold text-gray-900 mb-1">
+                            {editingLesson.title} — Study Material
+                        </h2>
+                        <p className="text-xs text-gray-500 mb-5">
+                            Separate time markers with commas (e.g., Yesterday, Last week, In 2020).
+                        </p>
+                        <form onSubmit={handleMaterialSubmit} className="space-y-4">
+                            <div>
+                                <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+                                    Grammar Rules
+                                </label>
+                                <textarea
+                                    rows="4"
+                                    value={materialForm.data.grammar_rules}
+                                    onChange={(e) => materialForm.setData('grammar_rules', e.target.value)}
+                                    placeholder="Explain when and how to use this tense..."
+                                    className="w-full rounded-lg border border-gray-300 bg-white px-3.5 py-2.5 text-xs text-gray-800 focus:border-[#3BA55D] focus:ring-1 focus:ring-[#3BA55D]"
+                                    required
+                                />
+                                {materialForm.errors.grammar_rules && (
+                                    <p className="text-xs text-red-600 mt-1">{materialForm.errors.grammar_rules}</p>
+                                )}
+                            </div>
+
+                            <div>
+                                <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+                                    Time Markers (comma-separated)
+                                </label>
+                                <input
+                                    type="text"
+                                    value={timeMarkersInput}
+                                    onChange={(e) => setTimeMarkersInput(e.target.value)}
+                                    placeholder="Yesterday, Last week, In 2020"
+                                    className="w-full rounded-lg border border-gray-300 bg-white px-3.5 py-2.5 text-xs text-gray-800 focus:border-[#3BA55D] focus:ring-1 focus:ring-[#3BA55D]"
+                                    required
+                                />
+                                {materialForm.errors.time_markers && (
+                                    <p className="text-xs text-red-600 mt-1">{materialForm.errors.time_markers}</p>
+                                )}
+                            </div>
+
+                            <div className="flex justify-end gap-3 pt-4">
+                                <button
+                                    type="button"
+                                    onClick={() => setIsMaterialModalOpen(false)}
+                                    className="px-5 py-2 text-xs font-semibold text-gray-700 bg-white border border-gray-300 hover:bg-gray-50 rounded-lg transition"
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    type="submit"
+                                    disabled={materialForm.processing}
+                                    className="px-5 py-2 text-xs font-semibold text-white bg-[#3BA55D] hover:bg-[#318E4F] rounded-lg shadow-2xs transition disabled:opacity-50"
+                                >
+                                    Save Notes
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
+            
         </div>
     );
 }

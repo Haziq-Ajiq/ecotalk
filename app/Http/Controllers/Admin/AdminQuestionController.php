@@ -24,7 +24,7 @@ class AdminQuestionController extends Controller
                     ->where('created_at', '>=', now()->subWeek())
                     ->count(),
             ],
-            'lessons' => Lesson::all(['id', 'title', 'slug']),
+            'lessons' => Lesson::with('studyMaterial')->get(['id', 'title', 'slug']),
             'questions' => Question::with('lesson:id,title,slug')->latest()->get(),
         ]);
     }

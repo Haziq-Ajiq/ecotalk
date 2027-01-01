@@ -10,12 +10,15 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
 use App\Models\UserProgress;
 use App\Models\Question;
+use App\Http\Controllers\Admin\AdminStudyMaterialController;
 
 Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/dashboard', [AdminQuestionController::class, 'index'])->name('dashboard');
     Route::post('/questions', [AdminQuestionController::class, 'store'])->name('questions.store');
     Route::put('/questions/{question}', [AdminQuestionController::class, 'update'])->name('questions.update');
     Route::delete('/questions/{question}', [AdminQuestionController::class, 'destroy'])->name('questions.destroy');
+    Route::put('/lessons/{lesson}/study-material', [AdminStudyMaterialController::class, 'upsert'])->name('study-materials.upsert');
+    Route::delete('/lessons/{lesson}/study-material', [AdminStudyMaterialController::class, 'destroy'])->name('study-materials.destroy');
 });
 
 Route::get('/', function () {
