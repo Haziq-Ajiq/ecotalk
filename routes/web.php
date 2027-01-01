@@ -122,7 +122,7 @@ Route::get('/lesson/{slug}', function ($slug) {
 
     return Inertia::render('Lesson', [
         'lesson' => $lesson,
-        'studyMaterial' => $lesson->$studyMaterial,
+        'studyMaterial' => $studyMaterial,
         'questions' => $questions,
         'initialIndex' => $initialIndex,
         'solvedIds' => $solvedIds,
