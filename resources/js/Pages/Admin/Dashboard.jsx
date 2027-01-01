@@ -167,7 +167,7 @@ export default function AdminDashboard({ auth, stats, lessons, questions }) {
             <Head title="Question Bank - EcoTalk Admin" />
 
             {/* Left Sage Sidebar */}
-            <aside className="w-60 bg-[#DCE7D7] flex flex-col justify-between shrink-0">
+            <aside className="w-60 bg-[#DCE7D7] flex flex-col justify-between shrink-0 sticky top-0 h-screen overflow-y-auto">
                 <div>
                     {/* Brand Logo */}
                     <div className="flex justify-center py-6">

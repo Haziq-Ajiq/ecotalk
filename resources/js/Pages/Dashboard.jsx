@@ -52,7 +52,7 @@ export default function Dashboard({ auth, stats, lessons, resumeSlug }) {
     return (
         <div className="min-h-screen flex bg-[#FAFAFA] font-sans text-gray-900">
             <Head title="Dashboard - EcoTalk" />
-            <aside className="w-64 bg-[#DCE7D7] flex flex-col justify-between shrink-0">
+            <aside className="w-64 bg-[#DCE7D7] flex flex-col justify-between shrink-0 sticky top-0 h-screen overflow-y-auto">
                 <div>
                     {/* Brand Logo */}
                     <div className="flex justify-center py-6">
