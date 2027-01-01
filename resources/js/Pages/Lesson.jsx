@@ -9,12 +9,15 @@ export default function Lesson({ lesson, studyMaterial, questions = [], initialI
     const [selectedAnswer, setSelectedAnswer] = useState(null);
     const [isSubmitted, setIsSubmitted] = useState(false);
     const [completedIds, setCompletedIds] = useState(solvedIds);
+    const [isChecking, setIsChecking] = useState(false);
+    const [feedback, setFeedback] = useState({ isCorrect: false, explanation: '' });
 
     useEffect(() => {
         setCurrentIndex(initialIndex);
         setSelectedAnswer(null);
         setIsSubmitted(false);
         setCompletedIds(solvedIds);
+        setFeedback({ isCorrect: false, explanation: '' });
     }, [lesson?.id, initialIndex]);
 
     if (!lesson || questionList.length === 0) {
@@ -35,22 +38,34 @@ export default function Lesson({ lesson, studyMaterial, questions = [], initialI
 
     const currentQuestion = questionList[currentIndex];
     const isLastQuestion = currentIndex >= questionList.length - 1;
-    const isCorrectAnswer = isSubmitted && selectedAnswer === currentQuestion.correct_answer;
+    const isCorrectAnswer = isSubmitted && feedback.isCorrect;
 
     const handleCheckAnswer = () => {
-        setIsSubmitted(true);
+        if (!selectedAnswer || isChecking) return;
 
-        const isCorrect = selectedAnswer === currentQuestion.correct_answer;
-
-        if (isCorrect && !completedIds.includes(currentQuestion.id)) {
-            setCompletedIds((prev) => [...prev, currentQuestion.id]);
-        }
+        setIsChecking(true);
 
         axios.post('/progress', {
             question_id: currentQuestion.id,
-            is_correct: isCorrect,
-        }).catch((error) => {
-            console.error('Failed to save progress:', error);
+            selected_answer: selectedAnswer,
+        })
+        .then((response) => {
+            const { is_correct, explanation } = response.data;
+            setFeedback({
+                isCorrect: is_correct,
+                explanation: explanation || '',
+            });
+            setIsSubmitted(true);
+
+            if (is_correct && !completedIds.includes(currentQuestion.id)) {
+                setCompletedIds((prev) => [...prev, currentQuestion.id]);
+            }
+        })
+        .catch((error) => {
+            console.error('Failed to check answer:', error);
+        })
+        .finally(() => {
+            setIsChecking(false);
         });
     };
 
@@ -58,6 +73,7 @@ export default function Lesson({ lesson, studyMaterial, questions = [], initialI
         setCurrentIndex((prev) => prev + 1);
         setSelectedAnswer(null);
         setIsSubmitted(false);
+        setFeedback({ isCorrect: false, explanation: '' });
     };
 
     const sentenceParts = (currentQuestion.sentence || '').split('_____');
@@ -154,6 +170,7 @@ export default function Lesson({ lesson, studyMaterial, questions = [], initialI
                                         onChange={(e) => {
                                             setSelectedAnswer(e.target.value);
                                             setIsSubmitted(false);
+                                            setFeedback({ isCorrect: false, explanation: '' });
                                         }}
                                     />
                                     <span className="text-lg font-bold text-gray-800">{option}</span>
@@ -164,14 +181,14 @@ export default function Lesson({ lesson, studyMaterial, questions = [], initialI
                         <button
                             type="button"
                             onClick={handleCheckAnswer}
-                            disabled={!selectedAnswer}
+                            disabled={!selectedAnswer || isChecking}
                             className={`mt-8 px-8 py-3 rounded-full font-bold text-lg transition-colors ${
-                                selectedAnswer
+                                selectedAnswer && !isChecking
                                     ? 'bg-green-700 text-white hover:bg-green-800'
                                     : 'bg-gray-300 text-gray-500 cursor-not-allowed'
                             }`}
                         >
-                            Check Answer
+                            {isChecking ? 'Checking...' : 'Check Answer'}
                         </button>
 
                         {isSubmitted && (
@@ -184,7 +201,7 @@ export default function Lesson({ lesson, studyMaterial, questions = [], initialI
                             >
                                 <p className="font-bold text-lg">
                                     {isCorrectAnswer
-                                        ? currentQuestion.explanation
+                                        ? feedback.explanation
                                         : 'Not quite. Try again!'}
                                 </p>
 

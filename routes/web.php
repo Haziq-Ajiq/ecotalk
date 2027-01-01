@@ -118,41 +118,48 @@ Route::get('/lesson/{slug}', function ($slug) {
         $initialIndex = $firstUnsolvedIndex !== false ? $firstUnsolvedIndex : 0;
     }
 
+    $questions = $lesson->questions->makeHidden(['correct_answer', 'explanation']);
+
     return Inertia::render('Lesson', [
         'lesson' => $lesson,
         'studyMaterial' => $lesson->$studyMaterial,
-        'questions' => $lesson->questions,
+        'questions' => $questions,
         'initialIndex' => $initialIndex,
         'solvedIds' => $solvedIds,
     ]);
 })->name('lesson.show');
 
-Route::post('/progress', function(Request $request){
-    $request->validate([
+Route::post('/progress', function (Request $request) {
+    $validated = $request->validate([
         'question_id' => 'required|exists:questions,id',
-        'is_correct' => 'required|boolean',
+        'selected_answer' => 'required|string',
     ]);
 
-    // 2. Only save the score if the student is logged in
-    if (Auth::check()) {
-        $isCorrect = $request->boolean('is_correct');
+    $question = Question::findOrFail($validated['question_id']);
+    $isCorrect = $question->correct_answer === $validated['selected_answer'];
 
+    // Only save the score if the student is logged in
+    if (Auth::check()) {
         $progress = UserProgress::firstOrCreate([
             'user_id' => Auth::id(),
-            'question_id' => $request->question_id,
+            'question_id' => $question->id,
         ], [
             'is_correct' => $isCorrect,
         ]);
-        if(! $progress->is_correct && $isCorrect) {
+
+        if (! $progress->is_correct && $isCorrect) {
             $progress->update([
                 'is_correct' => true,
                 'created_at' => now(),
             ]);
-
         }
     }
 
-    return response()->json(['message' => 'Progress saved successfully']);
+    return response()->json([
+        'is_correct' => $isCorrect,
+        'explanation' => $isCorrect ? $question->explanation : null,
+        'message' => 'Progress saved successfully',
+    ]);
 });
 
 Route::middleware('auth')->group(function () {
