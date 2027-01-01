@@ -7,6 +7,7 @@ use App\Models\Lesson;
 use App\Models\Question;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 class AdminQuestionController extends Controller
@@ -35,8 +36,15 @@ class AdminQuestionController extends Controller
             'sentence' => 'required|string|max:500',
             'options' => 'required|array|size:4',
             'options.*' => 'required|string|max:255',
-            'correct_answer' => 'required|string|max:255',
+            'correct_answer' => [
+                'required',
+                'string',
+                'max:255',
+                Rule::in($request->input('options', [])),
+            ],
             'explanation' => 'required|string|max:1000',
+        ], [
+            'correct_answer.in' => 'The correct answer must match one of the options.',
         ]);
 
         Question::create($validated);
@@ -51,8 +59,15 @@ class AdminQuestionController extends Controller
             'sentence' => 'required|string|max:500',
             'options' => 'required|array|size:4',
             'options.*' => 'required|string|max:255',
-            'correct_answer' => 'required|string|max:255',
+            'correct_answer' => [
+                'required',
+                'string',
+                'max:255',
+                Rule::in($request->input('options', [])),
+            ],
             'explanation' => 'required|string|max:1000',
+        ], [
+            'correct_answer.in' => 'The correct answer must match one of the options.',
         ]);
 
         $question->update($validated);
