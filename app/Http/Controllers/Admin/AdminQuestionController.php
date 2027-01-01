@@ -35,7 +35,7 @@ class AdminQuestionController extends Controller
             'lesson_id' => 'required|exists:lessons,id',
             'sentence' => 'required|string|max:500',
             'options' => 'required|array|size:4',
-            'options.*' => 'required|string|max:255',
+            'options.*' => 'required|string|max:255|distinct:ignore_case',
             'correct_answer' => [
                 'required',
                 'string',
@@ -45,6 +45,7 @@ class AdminQuestionController extends Controller
             'explanation' => 'required|string|max:1000',
         ], [
             'correct_answer.in' => 'The correct answer must match one of the options.',
+            'options.*.distinct' => 'All four options must be unique.',
         ]);
 
         Question::create($validated);
@@ -58,7 +59,7 @@ class AdminQuestionController extends Controller
             'lesson_id' => 'required|exists:lessons,id',
             'sentence' => 'required|string|max:500',
             'options' => 'required|array|size:4',
-            'options.*' => 'required|string|max:255',
+            'options.*' => 'required|string|max:255|distinct:ignore_case',
             'correct_answer' => [
                 'required',
                 'string',
@@ -68,6 +69,7 @@ class AdminQuestionController extends Controller
             'explanation' => 'required|string|max:1000',
         ], [
             'correct_answer.in' => 'The correct answer must match one of the options.',
+            'options.*.distinct' => 'All four options must be unique.',
         ]);
 
         $question->update($validated);
